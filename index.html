@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Учёба</title>
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Учёба">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="title">Задания</h1>
+  <button class="btn sm" id="sync" type="button">Обновить</button>
+</header>
+
+<main>
+  <!-- ЗАДАНИЯ -->
+  <section class="view on" id="v-tasks">
+    <div class="hero">
+      <div class="lbl" id="heroLbl">Выполнено по всем предметам</div>
+      <div class="big" id="heroPct">0%</div>
+      <div class="scale"><i id="heroBar"></i></div>
+      <div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+      <div class="lbl" id="heroCount">Заданий пока нет</div>
+    </div>
+    <div class="status" id="tStatus"></div>
+    <div class="courses" id="courses"></div>
+    <div class="row between"><h2 id="listHead">Все задания</h2><button class="btn sm" id="addTask" type="button">+ Своё задание</button></div>
+    <div class="seg" id="filt">
+      <button type="button" data-f="open" class="on">Не сделано</button>
+      <button type="button" data-f="all">Все</button>
+      <button type="button" data-f="done">Сделано</button>
+    </div>
+    <div class="list" id="tasks"></div>
+  </section>
+
+  <!-- ПОЧТА -->
+  <section class="view" id="v-mail">
+    <div class="row"><input type="search" id="mq" placeholder="Поиск в почте" class="grow"><button class="btn" id="mGo" type="button">Найти</button></div>
+    <div class="seg" id="mfilt">
+      <button type="button" data-q="in:inbox" class="on">Входящие</button>
+      <button type="button" data-q="is:unread in:inbox">Непрочитанные</button>
+      <button type="button" data-q="has:attachment">С файлами</button>
+      <button type="button" data-q="from:nure.ua OR from:dl.nure.ua">НУРЕ</button>
+    </div>
+    <div class="status" id="mStatus"></div>
+    <div class="list" id="mails"></div>
+    <div class="row pad"><button class="btn" id="mMore" type="button" hidden>Ещё письма</button></div>
+  </section>
+
+  <!-- ЗАМЕТКИ -->
+  <section class="view" id="v-notes">
+    <div class="row"><input type="search" id="nq" placeholder="Поиск по заметкам" class="grow"><button class="btn pri" id="addNote" type="button">+ Заметка</button></div>
+    <div class="list" id="notes"></div>
+  </section>
+
+  <!-- АККАУНТЫ -->
+  <section class="view" id="v-acc">
+    <div class="card">
+      <h2>dl.nure.ua</h2>
+      <p class="meta" id="mdState">Не подключено</p>
+      <div id="mdOut">
+        <ol class="steps">
+          <li>Нажмите «Открыть dl.nure.ua» и войдите через Google, как обычно.</li>
+          <li>На открывшейся странице «Ключи безопасности» найдите строку <b>Moodle mobile web service</b> и скопируйте ключ.<br><span class="meta">Если такой строки нет — один раз войдите в официальное приложение Moodle (App Store) с адресом dl.nure.ua, потом обновите страницу ключей.</span></li>
+          <li>Вставьте ключ сюда и нажмите «Подключить».</li>
+        </ol>
+        <div class="row"><a class="btn" id="mdOpen" href="https://dl.nure.ua/user/managetoken.php" target="_blank" rel="noopener">Открыть dl.nure.ua</a></div>
+        <label for="mdKey">Ключ</label>
+        <input type="text" id="mdKey" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="row pad"><button class="btn pri" id="mdConnect" type="button">Подключить</button></div>
+      </div>
+      <div id="mdIn" hidden>
+        <div class="row pad"><button class="btn" id="mdLogout" type="button">Выйти из dl.nure.ua</button></div>
+      </div>
+      <details>
+        <summary>Другой сайт Moodle</summary>
+        <label for="mdUrl">Адрес сайта</label>
+        <input type="text" id="mdUrl" autocapitalize="off" spellcheck="false">
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Gmail</h2>
+      <p class="meta" id="gState">Не подключено</p>
+      <div class="row pad">
+        <button class="btn pri" id="gLogin" type="button">Войти через Google</button>
+        <button class="btn" id="gSwitch" type="button" hidden>Сменить почту</button>
+        <button class="btn" id="gLogout" type="button" hidden>Выйти</button>
+      </div>
+      <details id="gSetup">
+        <summary>Настройка входа через Google (один раз)</summary>
+        <p class="meta">Нужен свой Client ID из Google Cloud — инструкция в README репозитория. В «Authorized redirect URIs» и «Authorized JavaScript origins» укажите:</p>
+        <div class="row"><code id="redir" class="grow"></code><button class="btn sm" id="copyRedir" type="button">Копировать</button></div>
+        <label for="gCid">Client ID</label>
+        <input type="text" id="gCid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com">
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Данные</h2>
+      <p class="meta">Задания и заметки хранятся только на этом телефоне.</p>
+      <div class="row pad"><button class="btn" id="exp" type="button">Скопировать резервную копию</button><button class="btn" id="imp" type="button">Восстановить</button></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button type="button" data-v="tasks" class="on"><svg viewBox="0 0 24 24"><path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10"/></svg>Задания</button>
+  <button type="button" data-v="mail"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Почта</button>
+  <button type="button" data-v="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Заметки</button>
+  <button type="button" data-v="acc"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Аккаунты</button>
+</nav>
+
+<div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
