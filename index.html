@@ -75,7 +75,18 @@
           <li>Вставьте ключ сюда и нажмите «Подключить».</li>
         </ol>
         <div class="row"><a class="btn" id="mdOpen" href="https://dl.nure.ua/user/managetoken.php" target="_blank" rel="noopener">Открыть dl.nure.ua</a></div>
-        <label for="mdKey">Ключ</label>
+        <details>
+          <summary>Ключа на странице нет (вход только через QR-код)</summary>
+          <p class="meta">Тогда ключ можно взять из ссылки, которую сайт отдаёт приложению Moodle. Это делается на компьютере в Chrome:</p>
+          <ol class="steps">
+            <li>Нажмите F12, откройте вкладку <b>Network</b> и поставьте галочку <b>Preserve log</b>.</li>
+            <li>Вставьте в адресную строку эту ссылку и откройте её (если попросит — войдите через Google):<div class="row"><code id="mdLaunch" class="grow"></code><button class="btn sm" id="copyLaunch" type="button">Копировать</button></div></li>
+            <li>Chrome предложит открыть приложение Moodle — нажмите «Отмена».</li>
+            <li>В списке Network нажмите на строку <b>launch.php</b>, в <b>Response Headers</b> найдите <b>location</b>: <code>moodlemobile://token=…</code>. Скопируйте её целиком.</li>
+            <li>Перенесите её на телефон (например, в «Избранное» Telegram, потом удалите) и вставьте в поле ниже.</li>
+          </ol>
+        </details>
+        <label for="mdKey">Ключ или ссылка moodlemobile://token=…</label>
         <input type="text" id="mdKey" autocomplete="off" autocapitalize="off" spellcheck="false">
         <div class="row pad"><button class="btn pri" id="mdConnect" type="button">Подключить</button></div>
       </div>

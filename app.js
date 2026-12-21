@@ -148,10 +148,23 @@ async function syncMoodle() {
   btn.disabled = false; btn.textContent = 'Обновить';
 }
 
+// Принимает обычный ключ или ссылку moodlemobile://token=BASE64 (подпись:::ключ:::доп.ключ)
+function parseKey(raw) {
+  let v = raw.trim().replace(/\s+/g, '');
+  if (/^[a-f0-9]{20,64}$/i.test(v)) return v;
+  const m = /token=([A-Za-z0-9+/=_%-]+)/.exec(v);
+  if (m) v = decodeURIComponent(m[1]);
+  try {
+    const parts = atob(v.replace(/-/g, '+').replace(/_/g, '/')).split(':::');
+    if (parts[1] && /^[a-f0-9]{20,64}$/i.test(parts[1])) return parts[1];
+  } catch {}
+  return '';
+}
+const LAUNCH = () => mdBase() + '/admin/tool/mobile/launch.php?service=moodle_mobile_app&passport=' + Math.floor(Math.random() * 1e9) + '&urlscheme=moodlemobile';
 async function mdConnect() {
-  const token = $('mdKey').value.trim();
+  const token = parseKey($('mdKey').value);
   const url = ($('mdUrl').value.trim() || MD_DEFAULT).replace(/\/+$/, '');
-  if (!/^[a-f0-9]{20,64}$/i.test(token)) { toast('Ключ — это длинная строка из цифр и букв a–f. Скопируйте его целиком.'); return; }
+  if (!token) { toast('Не похоже на ключ. Вставьте ключ целиком или всю ссылку moodlemobile://token=…'); return; }
   const b = $('mdConnect'); b.disabled = true; b.textContent = 'Проверяю…';
   try {
     const info = await ws('core_webservice_get_site_info', {}, token, url);
@@ -174,6 +187,8 @@ $('mdUrl').addEventListener('change', () => {
   $('mdOpen').href = u.replace(/\/+$/, '') + '/user/managetoken.php';
 });
 $('mdOpen').href = mdBase() + '/user/managetoken.php';
+$('mdLaunch').textContent = LAUNCH();
+$('copyLaunch').onclick = async () => { try { await navigator.clipboard.writeText($('mdLaunch').textContent); toast('Ссылка скопирована'); } catch { toast('Не удалось скопировать — выделите ссылку вручную'); } };
 
 /* ================= Gmail (Google OAuth в браузере) ================= */
 const G_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
