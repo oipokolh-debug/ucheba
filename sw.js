@@ -1,5 +1,5 @@
 // Кэширует оболочку приложения, чтобы оно открывалось и без интернета.
-const CACHE = 'ucheba-v3';
+const CACHE = 'ucheba-v4';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -36,7 +36,7 @@ const saveManual = () => store.set('tasks', S.manual);
 const saveNotes = () => store.set('notes', S.notes);
 
 /* ================= navigation ================= */
-const titles = { tasks: 'Задания', mail: 'Почта', notes: 'Заметки', acc: 'Аккаунты' };
+const titles = { tasks: 'Задания', sched: 'Расписание', mail: 'Почта', notes: 'Заметки', acc: 'Аккаунты' };
 function go(v) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
@@ -44,6 +44,7 @@ function go(v) {
   $('sync').hidden = v !== 'tasks' && v !== 'mail';
   store.set('tab', v);
   if (v === 'mail' && !S.mails.length) loadMail(true);
+  if (v === 'sched') loadSched();
   scrollTo(0, 0);
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
@@ -339,6 +340,92 @@ async function openGmailAtt(msgId, a, btn) {
   } catch (e) { toast(e.code === 'auth' ? 'Войдите в Gmail заново' : 'Не удалось открыть файл'); }
   btn.disabled = false; btn.textContent = old;
 }
+
+
+/* ================= расписание (cist.nure.ua через schedule/*.json) ================= */
+const KIND = { 'Лк': 'Лекция', 'Пз': 'Практика', 'Лб': 'Лабораторная', 'Конс': 'Консультация', 'Зал': 'Зачёт', 'ЕкзУ': 'Экзамен', 'ЕкзП': 'Экзамен', 'Екз': 'Экзамен', 'ІспКомб': 'Экзамен', 'Зач': 'Зачёт' };
+const kindName = t => { const u = t.startsWith('У.'); const k = KIND[u ? t.slice(2) : t] || t; return u ? 'Установочная: ' + k.toLowerCase() : k; };
+const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const SC = { index: null, data: null, day: today(), groups: null };
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const monday = s => { const d = parseYmd(s); return addDays(s, -((d.getDay() + 6) % 7)); };
+
+async function getJSON(path) { const r = await fetch(path, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); return r.json(); }
+const normG = s => (s || '').toLowerCase().replace(/[\s\u2010-\u2015]/g, '').replace(/i/g, 'і');
+
+// Ищет название группы (например «ІТУз-26-1») в профиле и группах dl.nure.ua
+async function detectGroup() {
+  if (!S.md) return null;
+  const names = new Map((SC.groups || []).map(g => [normG(g.name), g.name]));
+  const found = text => { for (const m of String(text || '').matchAll(/[A-Za-zА-ЯІЇЄҐа-яіїєґ']{1,10}-\d{2}-\d{1,2}/g)) { const n = names.get(normG(m[0])); if (n) return n; } return null; };
+  try {
+    const u = (await ws('core_user_get_users_by_field', { field: 'id', values: [S.md.userid] }))[0] || {};
+    const hit = found([u.department, u.institution, u.description, ...(u.customfields || []).map(f => f.value)].join(' '));
+    if (hit) return hit;
+  } catch {}
+  for (const c of (S.mdData?.courses || []).slice(0, 15)) {
+    try { const r = await ws('core_group_get_course_user_groups', { courseid: c.id, userid: S.md.userid }); const hit = found((r.groups || []).map(g => g.name).join(' ')); if (hit) return hit; } catch {}
+  }
+  return found((S.mdData?.courses || []).map(c => c.name).join(' '));
+}
+
+async function loadSched() {
+  try {
+    if (!SC.index) {
+      SC.index = await getJSON('schedule/index.json');
+      SC.groups = await getJSON('schedule/groups.json').catch(() => []);
+    }
+  } catch { $('sStatus').textContent = 'Не удалось загрузить расписание. Проверьте интернет.'; return; }
+  let pick = store.get('group', null);
+  if (!pick && !SC.detecting && S.md) {
+    SC.detecting = true;
+    $('sStatus').textContent = 'Определяю вашу группу по dl.nure.ua…';
+    const g = await detectGroup();
+    if (g) { pick = g; store.set('group', g); store.set('groupAuto', true); }
+  }
+  const opts = SC.index.map(g => g.name);
+  if (pick && !opts.includes(pick)) opts.unshift(pick);
+  pick = pick || SC.index[0]?.name;
+  $('grp').innerHTML = opts.map(n => `<option${n === pick ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  const entry = SC.index.find(g => g.name === pick);
+  if (!entry) { SC.data = null; drawSched(); $('sStatus').textContent = `Расписание группы ${pick} ещё не скачивается: добавьте её строкой в файл schedule/groups.txt в репозитории — через несколько минут оно появится.`; return; }
+  if (SC.data?.group !== pick) {
+    $('sStatus').textContent = 'Загружаю расписание…';
+    try { SC.data = await getJSON('schedule/' + entry.file); }
+    catch { $('sStatus').textContent = 'Не удалось загрузить расписание. Проверьте интернет.'; return; }
+  }
+  $('sStatus').textContent = (store.get('groupAuto', false) && store.get('group') === pick ? 'Группа определена по dl.nure.ua · ' : '') + 'обновлено ' + fmtT(Date.parse(SC.data.updated));
+  drawSched();
+}
+function drawSched() {
+  const ev = SC.data?.events || [];
+  const has = new Set(ev.map(e => e.d));
+  const mon = monday(SC.day); const td = today();
+  $('days').innerHTML = WD.map((w, i) => { const d = addDays(mon, i); return `<button type="button" class="day${d === SC.day ? ' sel' : ''}${d === td ? ' now' : ''}${has.has(d) ? ' has' : ''}" data-d="${d}">${w}<b>${parseYmd(d).getDate()}</b></button>`; }).join('');
+  const dt = parseYmd(SC.day);
+  $('dayHead').textContent = dt.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+  const list = ev.filter(e => e.d === SC.day);
+  if (!SC.data) { $('pairs').innerHTML = ''; return; }
+  if (!list.length) {
+    const next = ev.find(e => e.d > SC.day);
+    $('pairs').innerHTML = `<div class="empty">Занятий нет.${next ? `<div class="row pad" style="justify-content:center"><button class="btn" type="button" data-d="${next.d}">Ближайшие: ${esc(fmtD(next.d))}</button></div>` : ''}</div>`;
+    return;
+  }
+  const now = new Date(); const hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  $('pairs').innerHTML = list.map(e => {
+    const s = SC.data.subjects[e.subj] || {}; const t = (s.teachers || {})[e.type] || '';
+    const live = SC.day === td && e.s <= hm && hm < e.e; const past = SC.day < td || (SC.day === td && e.e <= hm);
+    const exam = /Екз|Зал|Зач|Isp|Ісп/.test(e.type);
+    return `<div class="pair${live ? ' live' : ''}${past ? ' past' : ''}"><div class="tm">${esc(e.s)}<span>${esc(e.e)}</span></div><div><div class="t">${esc(s.name || e.subj)}</div><div class="meta"><span class="kind${exam ? ' exam' : ''}">${esc(kindName(e.type))}</span>${e.room === 'DL' ? 'дистанционно' : 'ауд. ' + esc(e.room)}${t ? ' · <span class="nw">' + esc(t) + '</span>' : ''}</div>${live ? '<div class="meta late">Идёт сейчас</div>' : ''}</div></div>`;
+  }).join('');
+}
+$('days').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { SC.day = b.dataset.d; drawSched(); } });
+$('pairs').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { SC.day = b.dataset.d; drawSched(); } });
+$('wPrev').onclick = () => { SC.day = addDays(SC.day, -7); drawSched(); };
+$('wNext').onclick = () => { SC.day = addDays(SC.day, 7); drawSched(); };
+$('today').onclick = () => { SC.day = today(); drawSched(); };
+$('grp').onchange = () => { store.set('group', $('grp').value); store.set('groupAuto', false); loadSched(); };
 
 /* ================= tasks ================= */
 function allTasks() {
