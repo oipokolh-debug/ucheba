@@ -24,25 +24,52 @@
 там описано, как на компьютере в Chrome взять ссылку `moodlemobile://token=…`, которую сайт выдаёт приложению Moodle.
 Приложение «Учёба» само достанет из неё ключ.
 
-## 4. Подключить Gmail (один раз, ~10 минут)
+## 4. Подключить Gmail (один раз, ~10 минут, лучше с компьютера)
 
-Google не разрешает читать почту без собственного «ключа приложения» (Client ID). Его делают так:
+Google разрешает читать почту только приложениям со своим «ключом» — Client ID. Он бесплатный, делается один раз.
+Везде входите под **той почтой Gmail, которую хотите читать в приложении**.
 
-1. Откройте https://console.cloud.google.com/ и создайте проект (любое имя, например «Uchoba»).
-2. **APIs & Services → Library** → найдите **Gmail API** → **Enable**.
-3. **APIs & Services → OAuth consent screen** (или **Google Auth Platform**):
-   тип **External**, имя приложения «Учёба», ваша почта как контакт.
-   В **Audience / Test users** добавьте свою почту Gmail (и все почты, с которыми хотите входить).
-4. **Data access / Scopes** → Add → `https://www.googleapis.com/auth/gmail.readonly`.
-5. **Clients / Credentials → Create OAuth client ID** → тип **Web application**.
-   - Authorized JavaScript origins: `https://ВАШ-ЛОГИН.github.io`
-   - Authorized redirect URIs: адрес приложения целиком, например `https://ВАШ-ЛОГИН.github.io/ucheba/`
-     (точный адрес показан в приложении во вкладке «Аккаунты» → «Настройка входа через Google»).
-6. Скопируйте **Client ID** (`…apps.googleusercontent.com`) и вставьте его в приложение.
-7. Нажмите «Войти через Google». Google покажет предупреждение «приложение не проверено» — это нормально,
-   ведь приложение ваше: «Дополнительно» → «Перейти к Учёба».
+**Шаг 1. Создать проект.**
+Откройте https://console.cloud.google.com/projectcreate → Project name: `Ucheba` → **Create**.
+Дождитесь уведомления и убедитесь, что вверху слева выбран проект **Ucheba**.
 
-«Сменить почту» и «Выйти» — во вкладке **Аккаунты**.
+**Шаг 2. Включить Gmail API.**
+Откройте https://console.cloud.google.com/apis/library/gmail.googleapis.com → **Enable** (Включить).
+
+**Шаг 3. Настроить экран входа.**
+Откройте https://console.cloud.google.com/auth/overview → **Get started**:
+- App name: `Учёба`, User support email: ваша почта → Next;
+- Audience: **External** → Next;
+- Contact information: ваша почта → Next;
+- поставьте галочку согласия → **Continue** → **Create**.
+
+**Шаг 4. Добавить себя в тестировщики.**
+Откройте https://console.cloud.google.com/auth/audience → в блоке **Test users** нажмите **+ Add users** →
+впишите свою почту Gmail → **Save**. (Статус «Testing» менять не нужно.)
+
+**Шаг 5. Разрешить чтение почты.**
+Откройте https://console.cloud.google.com/auth/scopes → **Add or remove scopes** →
+внизу в поле «Manually add scopes» вставьте `https://www.googleapis.com/auth/gmail.readonly` →
+**Add to table** → **Update** → внизу страницы **Save**.
+
+**Шаг 6. Создать Client ID.**
+Откройте https://console.cloud.google.com/auth/clients/create:
+- Application type: **Web application**, Name: `Учёба`;
+- **Authorized JavaScript origins** → + Add URI → `https://oipokolh-debug.github.io`
+- **Authorized redirect URIs** → + Add URI → `https://oipokolh-debug.github.io/ucheba/` (с косой чертой в конце);
+- **Create**. Появится окно с **Client ID** вида `123…-abc….apps.googleusercontent.com` — скопируйте его.
+  (Client secret не нужен.)
+
+**Шаг 7. Вставить в приложение.**
+В «Учёбе» откройте вкладку **Аккаунты** → «Настройка входа через Google» → вставьте Client ID в поле → нажмите **Войти через Google**.
+Google покажет «Google hasn't verified this app» — это нормально, приложение ваше: нажмите **Continue** (или «Дополнительно» → «Перейти»),
+затем разрешите доступ к почте.
+
+Если Google пишет **Error 400: redirect_uri_mismatch** — в шаге 6 адрес указан не так: он должен быть ровно `https://oipokolh-debug.github.io/ucheba/`.
+Если пишет **Error 403: access_denied** — вы не добавили эту почту в Test users (шаг 4).
+Новые настройки в Google иногда начинают работать через 5–10 минут.
+
+«Сменить почту» и «Выйти» — во вкладке **Аккаунты**. Другую почту тоже нужно добавить в Test users (шаг 4).
 
 ## Где хранятся данные
 

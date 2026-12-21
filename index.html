@@ -126,7 +126,7 @@
       </div>
       <details id="gSetup">
         <summary>Настройка входа через Google (один раз)</summary>
-        <p class="meta">Нужен свой Client ID из Google Cloud — инструкция в README репозитория. В «Authorized redirect URIs» и «Authorized JavaScript origins» укажите:</p>
+        <p class="meta">Нужен свой Client ID из Google Cloud. <a href="https://github.com/oipokolh-debug/ucheba#4-подключить-gmail-один-раз-10-минут-лучше-с-компьютера" target="_blank" rel="noopener">Пошаговая инструкция со ссылками</a>. В «Authorized redirect URIs» укажите этот адрес (а в «Authorized JavaScript origins» — его же без <code>/ucheba/</code>):</p>
         <div class="row"><code id="redir" class="grow"></code><button class="btn sm" id="copyRedir" type="button">Копировать</button></div>
         <label for="gCid">Client ID</label>
         <input type="text" id="gCid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com">
